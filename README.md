@@ -20,7 +20,13 @@ Use the same project `.latexmkrc` across these environments and native TeX Live.
 - Optional Dev Container with Git, sudo, latexindent and LaTeX Workshop configuration
 - CI smoke tests for both engines, including PDF font embedding and Japanese text extraction; [sample PDFs in workflow artifacts](https://github.com/teruyamato0731/docker-latex-ja/actions/workflows/ci.yml)
 
-Currently supports `linux/amd64`. This is not a full `texlive-full` installation.
+The current development branch targets native `linux/amd64` and `linux/arm64`
+for both image variants. Released images through v0.4.0 are amd64-only;
+native ARM64 release images require a subsequent multi-platform release.
+This is not a full `texlive-full` installation.
+
+[Sample PDFs in Releases](https://github.com/teruyamato0731/docker-latex-ja/releases)
+show the output of the corresponding release CI.
 
 ## Quick start
 
@@ -36,7 +42,9 @@ docker run --rm \
 ```
 
 The default command is `latexmk`. Output is written to the mounted project.
-See the [build guide](docs/build.md) for LuaLaTeX/upLaTeX configurations.
+See the [build guide](docs/build.md) for LuaLaTeX/upLaTeX configurations
+and Apple Silicon usage. Docker selects the native platform automatically
+when using a published multi-platform tag; the v0.4.0 example is amd64-only.
 
 ### GitHub Actions
 

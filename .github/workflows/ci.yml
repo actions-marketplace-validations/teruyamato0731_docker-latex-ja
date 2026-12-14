@@ -12,25 +12,23 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Cancel superseded PR runs, but never group separate publication runs.
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-  packages: write
+
+env:
+  IMAGE: ghcr.io/teruyamato0731/latex-ja
 
 jobs:
-  build:
+  metadata:
     runs-on: ubuntu-26.04
-    timeout-minutes: 40
-    env:
-      IMAGE: ghcr.io/teruyamato0731/latex-ja
-      TEST_IMAGE: latex-ja:ci
-      DEV_TEST_IMAGE: latex-ja:devcontainer-ci
-      # Release tags and manual runs use a fresh APT build.
-      USE_BUILD_CACHE: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
-      BUILD_CACHE_SCOPE: latex-ja-linux-amd64
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels }}
+      dev_tags: ${{ steps.dev-meta.outputs.tags }}
+      dev_labels: ${{ steps.dev-meta.outputs.labels }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,29 +44,6 @@ jobs:
 
           grep -Fx "    default: ghcr.io/teruyamato0731/latex-ja:${GITHUB_REF_NAME#v}" action.yml
 
-      - name: Set up Docker Engine
-        uses: docker/setup-docker-action@v5
-        with:
-          daemon-config: |
-            {
-              "features": {
-                "containerd-snapshotter": true
-              }
-            }
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-        with:
-          driver: docker
-
-      - name: Verify Docker storage and builder
-        run: |
-          docker version
-          docker info --format '{{json .DriverStatus}}' | tee /tmp/docker-driver-status.json
-          grep -F 'io.containerd.snapshotter.v1' /tmp/docker-driver-status.json
-          docker buildx inspect | tee /tmp/docker-builder-info.txt
-          grep -E '^Driver:[[:space:]]+docker[[:space:]]*$' /tmp/docker-builder-info.txt
-
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@v6
@@ -82,59 +57,6 @@ jobs:
           labels: |
             org.opencontainers.image.title=latex-ja
             org.opencontainers.image.description=Japanese LaTeX build environment with LuaLaTeX, upLaTeX and latexmk
-
-      - name: Build image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          target: default
-          platforms: linux/amd64
-          pull: true
-          no-cache: ${{ env.USE_BUILD_CACHE != 'true' }}
-          cache-from: ${{ env.USE_BUILD_CACHE == 'true' && format('type=gha,scope={0}', env.BUILD_CACHE_SCOPE) || '' }}
-          # The docker driver stores tagged results locally.
-          provenance: false
-          sbom: false
-          push: false
-          tags: |
-            ${{ env.TEST_IMAGE }}
-            ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-
-      - name: Test LuaLaTeX and upLaTeX
-        run: bash tests/smoke.sh "$TEST_IMAGE" "$RUNNER_TEMP/latex-ja-samples"
-
-      - name: Prepare Action smoke test
-        id: action-smoke
-        run: |
-          work="$(mktemp -d "$GITHUB_WORKSPACE/.action-smoke.XXXXXX")"
-          cp -R tests/. "$work/"
-          rm -rf -- "$work/uplatex/build"
-          printf 'directory=%s\n' "${work#"$GITHUB_WORKSPACE"/}" >> "$GITHUB_OUTPUT"
-
-      - name: Test Composite Action
-        uses: ./
-        with:
-          image: ${{ env.TEST_IMAGE }}
-          working-directory: ${{ steps.action-smoke.outputs.directory }}/uplatex
-          run: |
-            uplatex --version
-            latexmk -Werror main.tex
-            bash ../check-build.sh build uplatex
-
-      - name: Clean Action smoke test
-        if: always() && steps.action-smoke.outputs.directory != ''
-        env:
-          WORK: ${{ steps.action-smoke.outputs.directory }}
-        run: rm -rf -- "$GITHUB_WORKSPACE/$WORK"
-
-      - name: Upload sample PDFs
-        uses: actions/upload-artifact@v7
-        with:
-          name: latex-ja-samples
-          path: ${{ runner.temp }}/latex-ja-samples/*.pdf
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Extract Dev Container metadata
         id: dev-meta
@@ -151,63 +73,62 @@ jobs:
             org.opencontainers.image.title=latex-ja (Dev Container)
             org.opencontainers.image.description=Japanese LaTeX development environment with VS Code Dev Container metadata
 
-      - name: Build Dev Container image
-        uses: docker/build-push-action@v7
+      - name: Test publication script
+        run: bash tests/publish-indexes.sh
+
+  build-local:
+    if: github.event_name != 'push'
+    uses: ./.github/workflows/build.yml
+    needs: metadata
+    permissions:
+      contents: read
+    with:
+      publish: false
+      image: ghcr.io/teruyamato0731/latex-ja
+      labels: ${{ needs.metadata.outputs.labels }}
+      dev_labels: ${{ needs.metadata.outputs.dev_labels }}
+
+  build-registry:
+    if: github.event_name == 'push' && github.repository == 'teruyamato0731/docker-latex-ja' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    uses: ./.github/workflows/build.yml
+    needs: metadata
+    permissions:
+      contents: read
+      packages: write
+    with:
+      publish: true
+      image: ghcr.io/teruyamato0731/latex-ja
+      labels: ${{ needs.metadata.outputs.labels }}
+      dev_labels: ${{ needs.metadata.outputs.dev_labels }}
+
+  publish:
+    needs: [metadata, build-registry]
+    if: github.event_name == 'push' && github.repository == 'teruyamato0731/docker-latex-ja' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
         with:
-          context: .
-          target: devcontainer
-          platforms: linux/amd64
-          pull: true
-          # This target includes the builder stage, so one max-mode export
-          # covers both variants without uploading the common layers twice.
-          # On fresh runs, reuse only the current builder's local cache.
-          cache-from: ${{ env.USE_BUILD_CACHE == 'true' && format('type=gha,scope={0}', env.BUILD_CACHE_SCOPE) || '' }}
-          cache-to: ${{ env.USE_BUILD_CACHE == 'true' && format('type=gha,scope={0},mode=max,ignore-error=true,timeout=2m', env.BUILD_CACHE_SCOPE) || '' }}
-          # The docker driver stores tagged results locally.
-          provenance: false
-          sbom: false
-          push: false
-          tags: |
-            ${{ env.DEV_TEST_IMAGE }}
-            ${{ steps.dev-meta.outputs.tags }}
-          labels: ${{ steps.dev-meta.outputs.labels }}
+          persist-credentials: false
 
-      - name: Install Dev Container CLI
-        run: npm install --global @devcontainers/cli@0.90.0
-
-      - name: Test Dev Container
-        run: bash tests/devcontainer-smoke.sh "$DEV_TEST_IMAGE" "$RUNNER_TEMP/latex-ja-devcontainer-samples"
-
-      - name: Upload Dev Container sample PDFs
-        uses: actions/upload-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
-          name: latex-ja-devcontainer-samples
-          path: ${{ runner.temp }}/latex-ja-devcontainer-samples/*.pdf
-          if-no-files-found: error
-          retention-days: 30
+          pattern: image-digests-*
+          path: ${{ runner.temp }}/image-digests
 
-      - name: Log in to GHCR
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-        uses: docker/login-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish tested image
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+      - name: Publish and verify image indexes
         env:
-          TAGS: ${{ steps.meta.outputs.tags }}
-          DEV_TAGS: ${{ steps.dev-meta.outputs.tags }}
-        run: |
-          set -euo pipefail
-          : "${TAGS:?No publication tags generated}"
-          : "${DEV_TAGS:?No Dev Container publication tags generated}"
-          # Publish both locally built images only after all tests pass.
-          # The Dev Container CLI may derive a local UID/GID-adjusted image.
-          while IFS= read -r tag; do
-            docker image push "$tag"
-          done <<< "$TAGS"
-          while IFS= read -r tag; do
-            docker image push "$tag"
-          done <<< "$DEV_TAGS"
+          TAGS: ${{ needs.metadata.outputs.tags }}
+          DEV_TAGS: ${{ needs.metadata.outputs.dev_tags }}
+        run: bash scripts/publish-indexes.sh "$RUNNER_TEMP/image-digests"

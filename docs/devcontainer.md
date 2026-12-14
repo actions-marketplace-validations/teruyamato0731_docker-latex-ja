@@ -11,8 +11,12 @@ stored in the user's home directory for the lifetime of the container.
 
 Prerequisites: Docker, VS Code, and the
 [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
-on the host. The image currently supports `linux/amd64`; ARM hosts need
-emulation.
+on the host. Both image variants are tested on native amd64 and arm64
+Linux runners on the current development branch. For Apple Silicon,
+use Docker Desktop and a published multi-platform release when available;
+Docker selects the arm64 image automatically. Releases through v0.4.0
+are amd64-only and require emulation on ARM hosts (for example, add
+`"runArgs": ["--platform", "linux/amd64"]` to the configuration below).
 
 Create `.devcontainer/devcontainer.json` in your document repository:
 
@@ -100,4 +104,5 @@ permissions, locale, formatting and compilation with both engines.
 VS Code Server, extension installation, PDF preview and SyncTeX are not
 covered by automated CI. The repository's Dockerfile-based VS Code
 configuration has been manually exercised; image-only editor integration
-still needs separate manual verification.
+still needs separate manual verification. VS Code GUI integration on an
+Apple Silicon Mac has not been tested.

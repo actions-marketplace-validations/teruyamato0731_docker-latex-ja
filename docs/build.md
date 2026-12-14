@@ -8,6 +8,13 @@ for availability.
 
 ## Docker
 
+Published multi-platform tags select the native Linux image automatically
+on amd64 and arm64 hosts, including Docker Desktop on Apple Silicon.
+No QEMU setup or explicit platform flag is needed for those tags.
+The v0.4.0 examples in this guide are amd64-only: on Apple Silicon,
+use emulation (for example, add `--platform linux/amd64` to `docker run`)
+or select a later multi-platform release when available.
+
 From the document root:
 
 ```sh

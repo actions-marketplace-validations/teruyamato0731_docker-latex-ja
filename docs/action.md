@@ -4,6 +4,9 @@
 
 The Composite Action runs commands in the build-only Docker image on a
 Linux runner with Docker and Bash. It is available starting with v0.3.0.
+The current development branch tests the Action on native amd64 and arm64
+runners; use a published multi-platform image for native ARM64 builds
+when available. The pinned v0.4.0 examples below use amd64-only images.
 By default it runs `latexmk`; configure the TeX engine, entry point and
 output directory in the project's [`.latexmkrc`](build.md#latexmk-configuration).
 
