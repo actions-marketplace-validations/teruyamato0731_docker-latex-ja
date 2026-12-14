@@ -41,7 +41,8 @@ ownership manually.
 ## Host-side tests
 
 Run the following from the repository root on a Linux Docker host,
-not inside the development container:
+not inside the development container. Poppler tools and Japanese mapping
+data are provided by the images; no host Poppler installation is required.
 
 ```sh
 docker build --pull -t latex-ja:dev .
@@ -53,11 +54,14 @@ docker build --target devcontainer -t latex-ja:devcontainer-local .
 bash tests/devcontainer-smoke.sh latex-ja:devcontainer-local
 ```
 
-Both scripts accept an optional second argument for the PDF output directory.
-Tests use fresh temporary workspaces and verify PDF and bibliography
-generation, references and glyphs. The build-only smoke tests run offline.
-The Dev Container test also checks user identity, UID/GID, permissions,
-locale, sudo, Git, cache generation and latexindent formatting.
+Both smoke-test scripts accept an optional second argument for the PDF
+output directory. Tests use fresh temporary workspaces and verify PDF
+and bibliography generation, references, glyphs, embedding of all listed
+PDF fonts, Harano Aji Mincho and Gothic, and Japanese text extraction.
+PDF checks run inside the images. The build-only smoke test uses the
+default image command for both engines and one offline container for
+PDF inspection. The Dev Container test also checks user identity, UID/GID,
+permissions, locale, sudo, Git, cache generation and latexindent formatting.
 
 To test the public-image configuration in VS Code before release, build
 `latex-ja:devcontainer-local` as above. Create a separate temporary document
@@ -80,8 +84,9 @@ the host shell does not evaluate the script. See the
 
 CI exercises the local Action via `uses: ./` with the just-built
 `latex-ja:ci` image in a fresh workspace subdirectory, using the short
-upLaTeX sample and a multi-command script. Existing direct Docker smoke tests for both engines and
-Dev Container checks remain intact.
+upLaTeX sample and a multi-command script that also inspects the PDF.
+Existing direct Docker smoke tests for both engines and Dev Container
+checks remain intact.
 
 The Action default image is pinned to its release version. Update the
 default in `action.yml` and the corresponding documentation before tagging
@@ -158,7 +163,8 @@ Sample PDFs are saved in the `latex-ja-samples` and
 `latex-ja-devcontainer-samples` artifacts for 30 days.
 
 Only main pushes and stable version tag pushes publish to GHCR, after both
-tests pass. Docker official Actions handle building, metadata and login.
+smoke tests and the Composite Action test pass.
+Docker official Actions handle building, metadata and login.
 The Dev Container CLI starts the local image for testing; its temporary
 UID/GID-adjusted derivative is not published.
 

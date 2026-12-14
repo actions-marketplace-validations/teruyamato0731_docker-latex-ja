@@ -59,6 +59,66 @@ Both examples produce `build/main.pdf`. The image is not a full
 `texlive-full` installation; other engines and packages are outside the
 tested contract.
 
+## Japanese fonts
+
+Both sample documents use Harano Aji fonts, provided by TeX Live's Japanese
+language packages. The image also retains IPAex and Noto CJK fonts for
+existing documents. Font selection belongs to the document; the image does
+not override the system font maps.
+
+For LuaLaTeX, select the Japanese fonts in the preamble:
+
+```latex
+\usepackage[haranoaji,no-math]{luatexja-preset}
+```
+
+For upLaTeX, the sample uses document-local font selection with:
+
+```latex
+\usepackage[haranoaji]{pxchfon}
+```
+
+For an existing upLaTeX template that does not specify a conflicting font
+map, an alternative is to select the map in `.latexmkrc` without editing
+the TeX source:
+
+```perl
+$dvipdf = 'dvipdfmx %O -f uptex-haranoaji.map -o %D %S';
+```
+
+These are alternative ways to select the Japanese fonts for upLaTeX.
+When using the map option, omit the pxchfon font selection. The sample
+keeps pxchfon so font selection travels with the TeX source.
+
+## PDF inspection
+
+Both image variants include Poppler tools and Japanese mapping data
+(`poppler-utils` and `poppler-data`). No Poppler installation is needed on
+the Docker or CI host. Run the tools inside a Dev Container, in the
+Composite Action's `run` input, or through Docker as shown below.
+
+```sh
+pdffonts build/main.pdf
+pdftotext build/main.pdf -
+pdfinfo build/main.pdf
+```
+
+For example, from the document root on the host, use a built image
+containing Poppler:
+
+```sh
+docker run --rm --network none \
+  --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/work" \
+  latex-ja:dev pdffonts build/main.pdf
+```
+
+Here `latex-ja:dev` is a local build (see the [development guide](development.md)).
+Use a release image containing Poppler when available; v0.3.0 does not
+include these commands. The `emb` column of `pdffonts` should be `yes` for
+every listed font. The sample tests also check both Harano Aji font
+families and representative Japanese text extraction.
+
 For GitHub Actions, see the [GitHub Action guide](action.md).
 
 ## Other commands

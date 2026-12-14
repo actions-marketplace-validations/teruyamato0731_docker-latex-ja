@@ -120,11 +120,7 @@ jobs:
           run: |
             uplatex --version
             latexmk -Werror main.tex
-
-      - name: Verify Action PDF
-        env:
-          WORK: ${{ steps.action-smoke.outputs.directory }}
-        run: bash tests/check-build.sh "$WORK/uplatex/build" uplatex
+            bash ../check-build.sh build uplatex
 
       - name: Clean Action smoke test
         if: always() && steps.action-smoke.outputs.directory != ''
