@@ -30,7 +30,7 @@ jobs:
       dev_tags: ${{ steps.dev-meta.outputs.tags }}
       dev_labels: ${{ steps.dev-meta.outputs.labels }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -105,7 +105,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
