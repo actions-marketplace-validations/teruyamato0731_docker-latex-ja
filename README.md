@@ -1,14 +1,22 @@
-# docker-latex-ja
+<h1 align="center">docker-latex-ja</h1>
 
-[![CI](https://github.com/teruyamato0731/docker-latex-ja/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/teruyamato0731/docker-latex-ja/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/teruyamato0731/docker-latex-ja)](https://github.com/teruyamato0731/docker-latex-ja/releases)
-[![License](https://img.shields.io/github/license/teruyamato0731/docker-latex-ja)](LICENSE)
+<p align="center">
+  <strong>Japanese LaTeX environment for Docker</strong>
+</p>
 
-Ubuntu-based Docker images for Japanese LaTeX documents. Build PDFs with
-Docker or a GitHub Action, or edit documents in VS Code Dev Containers.
-Use the same project `.latexmkrc` across these environments and native TeX Live.
+<p align="center">
+  <a href="https://github.com/teruyamato0731/docker-latex-ja/actions/workflows/ci.yml"><img src="https://github.com/teruyamato0731/docker-latex-ja/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/teruyamato0731/docker-latex-ja/releases"><img src="https://img.shields.io/github/v/release/teruyamato0731/docker-latex-ja" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/teruyamato0731/docker-latex-ja" alt="License"></a>
+  <a href="https://github.com/users/teruyamato0731/packages/container/package/latex-ja"><img src="https://img.shields.io/badge/GHCR-latex--ja-2496ED?logo=docker&amp;logoColor=white" alt="GHCR: latex-ja"></a>
+  <a href="https://github.com/marketplace/actions/japanese-latex"><img src="https://img.shields.io/badge/Marketplace-Japanese%20LaTeX-2088FF?logo=githubactions&amp;logoColor=white" alt="GitHub Marketplace: Japanese LaTeX"></a>
+</p>
 
-[Container images on GHCR](https://github.com/users/teruyamato0731/packages/container/package/latex-ja)
+<p align="center">
+  <a href="docs/build.md">Build guide</a> |
+  <a href="docs/action.md">GitHub Action</a> |
+  <a href="docs/devcontainer.md">Dev Container</a>
+</p>
 
 ## Features
 
